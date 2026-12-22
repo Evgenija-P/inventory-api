@@ -1,11 +1,16 @@
 import type { DbHandle } from "./db/client.js";
 import { movements } from "./db/schema.js";
-import { findProduct } from "./products.js";
+import { findProduct, stockThousandthsOf } from "./products.js";
 
 export const MAX_NOTE_LENGTH = 200;
 const SCALE = 1000;
 
 export class InvalidMovementError extends Error {}
+export class InsufficientStockError extends Error {
+  constructor(public readonly stockLevel: number) {
+    super("Write-off is larger than the Stock level");
+  }
+}
 export class ProductNotFoundError extends Error {
   constructor() {
     super("Product not found");
@@ -44,21 +49,41 @@ function optionalNote(value: unknown): string | null {
 }
 
 // The single place that applies the Movement rules; routes only translate HTTP.
-export function recordReceipt(
+type MovementType = "receipt" | "write-off";
+type Recorder = { id: number; username: string };
+type MovementInput = { quantity?: unknown; note?: unknown };
+
+function recordMovement(
   handle: DbHandle,
+  type: MovementType,
   productId: number,
-  recorder: { id: number; username: string },
-  input: { quantity?: unknown; note?: unknown },
+  recorder: Recorder,
+  input: MovementInput,
   now: number,
 ) {
   if (!findProduct(handle, productId)) throw new ProductNotFoundError();
   const quantity = toThousandths(input.quantity);
   const note = optionalNote(input.note);
-  const [row] = handle.db
-    .insert(movements)
-    .values({ productId, type: "receipt", quantity, note, recorderId: recorder.id, recordedAt: now })
-    .returning()
-    .all();
+  const insert = () =>
+    handle.db
+      .insert(movements)
+      .values({ productId, type, quantity, note, recorderId: recorder.id, recordedAt: now })
+      .returning()
+      .all();
+  let row;
+  if (type === "write-off") {
+    // ADR 0003: the Stock level check and the insert are one transaction. IMMEDIATE takes
+    // the write lock before the check, so no other writer can slip in between them.
+    row = handle.sqlite
+      .transaction(() => {
+        const available = stockThousandthsOf(handle, productId);
+        if (quantity > available) throw new InsufficientStockError(fromThousandths(available));
+        return insert()[0];
+      })
+      .immediate();
+  } else {
+    row = insert()[0];
+  }
   return {
     id: row!.id,
     type: row!.type,
@@ -67,4 +92,24 @@ export function recordReceipt(
     recordedAt: new Date(row!.recordedAt).toISOString(),
     recorder: { id: recorder.id, username: recorder.username },
   };
+}
+
+export function recordReceipt(
+  handle: DbHandle,
+  productId: number,
+  recorder: Recorder,
+  input: MovementInput,
+  now: number,
+) {
+  return recordMovement(handle, "receipt", productId, recorder, input, now);
+}
+
+export function recordWriteOff(
+  handle: DbHandle,
+  productId: number,
+  recorder: Recorder,
+  input: MovementInput,
+  now: number,
+) {
+  return recordMovement(handle, "write-off", productId, recorder, input, now);
 }

@@ -18,7 +18,7 @@ export class ArticleTakenError extends Error {
 }
 
 // Stock level is never stored (ADR 0003): receipts minus write-offs, in thousandths.
-function stockLevelOf({ db }: DbHandle, productId: number): number {
+export function stockThousandthsOf({ db }: DbHandle, productId: number): number {
   const row = db
     .select({
       total: sql<number>`coalesce(sum(case ${movements.type} when 'receipt' then ${movements.quantity} else -${movements.quantity} end), 0)`,
@@ -26,7 +26,11 @@ function stockLevelOf({ db }: DbHandle, productId: number): number {
     .from(movements)
     .where(eq(movements.productId, productId))
     .get();
-  return Number(row?.total ?? 0) / 1000;
+  return Number(row?.total ?? 0);
+}
+
+function stockLevelOf(handle: DbHandle, productId: number): number {
+  return stockThousandthsOf(handle, productId) / 1000;
 }
 
 function withStockLevel(

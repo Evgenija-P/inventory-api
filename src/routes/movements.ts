@@ -3,6 +3,7 @@ import type { DbHandle } from "../db/client.js";
 import {
   InsufficientStockError,
   InvalidMovementError,
+  listMovements,
   ProductNotFoundError,
   recordReceipt,
   recordWriteOff,
@@ -13,6 +14,19 @@ type RecordFn = typeof recordReceipt;
 export function registerMovementRoutes(app: FastifyInstance, handle: DbHandle, now: () => number) {
   registerRecordRoute(app, handle, now, "receipts", recordReceipt);
   registerRecordRoute(app, handle, now, "write-offs", recordWriteOff);
+
+  app.get("/products/:id/movements", async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const numeric = /^\d+$/.test(id) ? Number(id) : NaN;
+    try {
+      if (!Number.isSafeInteger(numeric)) throw new ProductNotFoundError();
+      return listMovements(handle, numeric, request.query as { limit?: unknown; offset?: unknown });
+    } catch (err) {
+      if (err instanceof ProductNotFoundError) return reply.code(404).send({ error: err.message });
+      if (err instanceof InvalidMovementError) return reply.code(400).send({ error: err.message });
+      throw err;
+    }
+  });
 }
 
 function registerRecordRoute(

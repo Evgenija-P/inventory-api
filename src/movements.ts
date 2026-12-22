@@ -1,8 +1,11 @@
+import { count, desc, eq } from "drizzle-orm";
 import type { DbHandle } from "./db/client.js";
-import { movements } from "./db/schema.js";
+import { employees, movements } from "./db/schema.js";
 import { findProduct, stockThousandthsOf } from "./products.js";
 
 export const MAX_NOTE_LENGTH = 200;
+export const DEFAULT_HISTORY_LIMIT = 50;
+export const MAX_HISTORY_LIMIT = 200;
 const SCALE = 1000;
 
 export class InvalidMovementError extends Error {}
@@ -112,4 +115,60 @@ export function recordWriteOff(
   now: number,
 ) {
   return recordMovement(handle, "write-off", productId, recorder, input, now);
+}
+
+function pagingNumber(value: unknown, label: string, fallback: number, min: number, max: number): number {
+  if (value === undefined) return fallback;
+  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+    throw new InvalidMovementError(`${label} must be a whole number`);
+  }
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n < min || n > max) {
+    throw new InvalidMovementError(`${label} must be between ${min} and ${max}`);
+  }
+  return n;
+}
+
+// Movement history of one Product: newest first, paged. Query values arrive as raw strings.
+export function listMovements(
+  handle: DbHandle,
+  productId: number,
+  query: { limit?: unknown; offset?: unknown },
+) {
+  const limit = pagingNumber(query.limit, "limit", DEFAULT_HISTORY_LIMIT, 1, MAX_HISTORY_LIMIT);
+  const offset = pagingNumber(query.offset, "offset", 0, 0, Number.MAX_SAFE_INTEGER);
+  if (!findProduct(handle, productId)) throw new ProductNotFoundError();
+  const { db } = handle;
+  const rows = db
+    .select({
+      id: movements.id,
+      type: movements.type,
+      quantity: movements.quantity,
+      note: movements.note,
+      recordedAt: movements.recordedAt,
+      recorderId: employees.id,
+      recorderUsername: employees.username,
+    })
+    .from(movements)
+    .innerJoin(employees, eq(employees.id, movements.recorderId))
+    .where(eq(movements.productId, productId))
+    .orderBy(desc(movements.recordedAt), desc(movements.id))
+    .limit(limit)
+    .offset(offset)
+    .all();
+  const total =
+    db.select({ n: count() }).from(movements).where(eq(movements.productId, productId)).get()?.n ?? 0;
+  return {
+    items: rows.map((r) => ({
+      id: r.id,
+      type: r.type,
+      quantity: fromThousandths(r.quantity),
+      note: r.note,
+      recordedAt: new Date(r.recordedAt).toISOString(),
+      recorder: { id: r.recorderId, username: r.recorderUsername },
+    })),
+    total,
+    limit,
+    offset,
+  };
 }

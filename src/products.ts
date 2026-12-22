@@ -95,6 +95,47 @@ export function listProducts({ db }: DbHandle) {
     .sort((a, b) => nameCollator.compare(a.name, b.name) || a.id - b.id);
 }
 
+export class UnitLockedError extends Error {
+  constructor() {
+    super("The Unit of measure cannot change after the first Movement.");
+  }
+}
+
+// Only name and unit can change. The Article never changes (GLOSSARY.md).
+// Returns undefined for an unknown Product.
+export function updateProduct(handle: DbHandle, id: number, input: unknown) {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    throw new InvalidProductError("body must be a JSON object");
+  }
+  const body = input as { name?: unknown; unit?: unknown; article?: unknown };
+  if ("article" in body) throw new InvalidProductError("article cannot be changed");
+  if (!("name" in body) && !("unit" in body)) {
+    throw new InvalidProductError("body must contain name or unit");
+  }
+  const changes: { name?: string; unit?: string } = {};
+  if ("name" in body) changes.name = requiredText(body.name, "name", MAX_NAME_LENGTH);
+  if ("unit" in body) changes.unit = requiredText(body.unit, "unit", MAX_UNIT_LENGTH);
+
+  // IMMEDIATE takes the write lock first, so no Movement can be recorded between the
+  // "has no Movement" check and the update.
+  return handle.sqlite
+    .transaction(() => {
+      if (!findProduct(handle, id)) return undefined;
+      if (changes.unit !== undefined) {
+        const hasMovement = handle.db
+          .select({ id: movements.id })
+          .from(movements)
+          .where(eq(movements.productId, id))
+          .limit(1)
+          .get();
+        if (hasMovement) throw new UnitLockedError();
+      }
+      handle.db.update(products).set(changes).where(eq(products.id, id)).run();
+      return findProduct(handle, id);
+    })
+    .immediate();
+}
+
 export function findProduct(handle: DbHandle, id: number) {
   const row = handle.db.select().from(products).where(eq(products.id, id)).get();
   return row ? withStockLevel(handle, row) : undefined;

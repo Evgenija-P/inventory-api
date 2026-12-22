@@ -26,7 +26,21 @@ async function setup() {
     });
   const get = (id: number | string, withToken = true) =>
     made.app.inject({ method: "GET", url: `/products/${id}`, headers: withToken ? auth : {} });
-  return { ...made, auth, create, get };
+  const patch = (id: number | string, payload: unknown, withToken = true) =>
+    made.app.inject({
+      method: "PATCH",
+      url: `/products/${id}`,
+      payload: payload as object,
+      headers: withToken ? auth : {},
+    });
+  const receive = (id: number, quantity = 1) =>
+    made.app.inject({
+      method: "POST",
+      url: `/products/${id}/receipts`,
+      payload: { quantity },
+      headers: auth,
+    });
+  return { ...made, auth, create, get, patch, receive };
 }
 
 const valid = { name: "Flour", article: "FL-1", unit: "kg" };
@@ -125,12 +139,112 @@ describe("GET /products/:id", () => {
   });
 });
 
+describe("PATCH /products/:id", () => {
+  it("changes the name and returns the Product with its Stock level", async () => {
+    const { create, patch, receive, get } = await setup();
+    const { id } = (await create(valid)).json();
+    await receive(id, 2.5);
+    const res = await patch(id, { name: "  Rye flour " });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ id, name: "Rye flour", article: "fl-1", unit: "kg", stockLevel: 2.5 });
+    expect((await get(id)).json().name).toBe("Rye flour");
+  });
+
+  it("changes the Unit of measure while the Product has no Movement", async () => {
+    const { create, patch, get } = await setup();
+    const { id } = (await create(valid)).json();
+    const res = await patch(id, { unit: " g " });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ unit: "g", name: "Flour" });
+    expect((await get(id)).json().unit).toBe("g");
+  });
+
+  it("changes name and Unit of measure together", async () => {
+    const { create, patch } = await setup();
+    const { id } = (await create(valid)).json();
+    expect((await patch(id, { name: "Sugar", unit: "pcs" })).json()).toMatchObject({
+      name: "Sugar",
+      unit: "pcs",
+    });
+  });
+
+  it("returns 409 for a new Unit of measure after the first Movement and changes nothing", async () => {
+    const { create, patch, receive, get } = await setup();
+    const { id } = (await create(valid)).json();
+    await receive(id);
+    const res = await patch(id, { name: "Sugar", unit: "g" });
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({ error: expect.any(String) });
+    expect((await get(id)).json()).toMatchObject({ name: "Flour", unit: "kg" });
+  });
+
+  it("still changes the name after the first Movement", async () => {
+    const { create, patch, receive } = await setup();
+    const { id } = (await create(valid)).json();
+    await receive(id);
+    expect((await patch(id, { name: "Sugar" })).statusCode).toBe(200);
+  });
+
+  it("applies the creation rules to name and Unit of measure", async () => {
+    const { create, patch } = await setup();
+    const { id } = (await create(valid)).json();
+    for (const bad of [
+      { name: "   " },
+      { name: 5 },
+      { name: null },
+      { name: "n".repeat(201) },
+      { unit: "" },
+      { unit: 5 },
+      { unit: "x".repeat(21) },
+    ]) {
+      expect((await patch(id, bad)).statusCode).toBe(400);
+    }
+    expect((await patch(id, { name: "n".repeat(200), unit: "x".repeat(20) })).statusCode).toBe(200);
+  });
+
+  it("returns 400 for an Article, even the same one, and does not change it", async () => {
+    const { create, patch, get } = await setup();
+    const { id } = (await create(valid)).json();
+    expect((await patch(id, { article: "NEW-1" })).statusCode).toBe(400);
+    expect((await patch(id, { name: "Sugar", article: "fl-1" })).statusCode).toBe(400);
+    expect((await get(id)).json()).toMatchObject({ article: "fl-1", name: "Flour" });
+  });
+
+  it("returns 400 for a body with no changeable field or a body that is not an object", async () => {
+    const { app, auth, create, patch } = await setup();
+    const { id } = (await create(valid)).json();
+    expect((await patch(id, {})).statusCode).toBe(400);
+    expect((await patch(id, { id: 99 })).statusCode).toBe(400);
+    expect((await patch(id, [])).statusCode).toBe(400);
+    const text = await app.inject({
+      method: "PATCH",
+      url: `/products/${id}`,
+      payload: JSON.stringify("text"),
+      headers: { ...auth, "content-type": "application/json" },
+    });
+    expect(text.statusCode).toBe(400);
+  });
+
+  it("returns 404 for an unknown or malformed id", async () => {
+    const { patch } = await setup();
+    expect((await patch(999, { name: "x" })).statusCode).toBe(404);
+    expect((await patch("abc", { name: "x" })).statusCode).toBe(404);
+  });
+
+  it("returns 401 without a valid Session", async () => {
+    const { create, patch } = await setup();
+    const { id } = (await create(valid)).json();
+    expect((await patch(id, { name: "x" }, false)).statusCode).toBe(401);
+  });
+});
+
 describe("Product routes surface", () => {
   it("has no route to delete a Product and adds no public route", async () => {
     const { app, create, auth } = await setup();
     const { id } = (await create(valid)).json();
     const del = await app.inject({ method: "DELETE", url: `/products/${id}`, headers: auth });
     expect(del.statusCode).toBe(404);
+    expect((await app.inject({ method: "PUT", url: `/products/${id}`, headers: auth })).statusCode).toBe(404);
     expect([...app.publicRoutes].sort()).toEqual(["GET /health", "POST /auth/login"]);
   });
 });

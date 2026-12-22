@@ -1,6 +1,6 @@
 # inventory-api
 
-Stock-keeping API for a small shop. This is the project skeleton: structure, database, tests and `GET /health`. There is no business logic yet.
+Stock-keeping API for a small shop. Authentication is in place: every endpoint requires a login except `GET /health` and `POST /auth/login`.
 
 ## Requirements
 
@@ -12,6 +12,7 @@ Stock-keeping API for a small shop. This is the project skeleton: structure, dat
 1. `npm install`
 2. Copy `.env.example` to `.env`.
 3. `npm run migrate`
+4. Create the first Employee: `npm run create-employee -- <username>`. The tool asks for the password without showing it. You can also pipe it in: `echo "$PASSWORD" | npm run create-employee -- <username>`.
 
 ## Commands
 
@@ -21,12 +22,20 @@ Stock-keeping API for a small shop. This is the project skeleton: structure, dat
 | `npm start` | Start the server |
 | `npm test` | Run the tests |
 | `npm run typecheck` | Type-check with `tsc` |
+| `npm run create-employee -- <username>` | Create an Employee from the command line |
 | `npm run migrate` | Apply database migrations |
 | `npm run migrate:generate` | Generate a migration from `src/db/schema.ts` |
 
 ## Endpoints
 
 - `GET /health` returns `200 {"status":"ok"}` when the server and the database work. It returns `503 {"status":"error"}` when the database is unavailable.
+
+- `POST /auth/login` (public). Body: `{"username","password"}`. The Username ignores letter case. Returns `200 {"token","expiresAt"}`. Bad credentials (wrong password or unknown Username) return the same `401`. A body without both fields returns `400`.
+- `GET /auth/me` (protected) returns `{"id","username"}` of the logged-in Employee.
+
+Protected endpoints need the header `Authorization: Bearer <token>`. A missing, malformed, unknown or expired token returns `401`. A new route is protected by default. To make it public, set `config: { public: true }` on the route. A test lists the public routes.
+
+Sessions currently end 7 days after login (fixed limit).
 
 ## Layout
 
@@ -35,6 +44,9 @@ Stock-keeping API for a small shop. This is the project skeleton: structure, dat
 - `src/config.ts`: reads environment variables.
 - `src/db/`: database connection and schema.
 - `src/routes/`: route handlers.
+- `src/auth/`: password hashing, Sessions and the default-closed request hook.
+- `src/employees.ts`: the shared function that creates an Employee.
+- `src/create-employee.ts`: command-line tool behind `npm run create-employee`.
 - `drizzle/`: SQL migrations.
 - `tests/`: tests.
 

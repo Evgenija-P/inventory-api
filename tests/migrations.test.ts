@@ -10,7 +10,7 @@ describe("migrations", () => {
     const { db, sqlite } = createDb(":memory:");
     expect(() => migrate(db, { migrationsFolder })).not.toThrow();
     const applied = sqlite.prepare("SELECT count(*) AS n FROM __drizzle_migrations").get();
-    expect(applied).toEqual({ n: 1 });
+    expect(applied).toEqual({ n: 2 });
     sqlite.close();
   });
 });

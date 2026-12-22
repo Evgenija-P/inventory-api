@@ -4,7 +4,7 @@
 
 **Blocked by:** 01-create-product
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `POST /products/:id/receipts` takes a quantity and an optional note. A valid request returns `201` with the Movement: id, type `receipt`, quantity, note, recording time, and the Recorder (Employee id and Username).
 - [ ] The Recorder is the logged-in Employee. A Recorder sent in the body is ignored.

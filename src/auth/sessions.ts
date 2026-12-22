@@ -41,6 +41,10 @@ export function createSession(
   return { token, expiresAt: new Date(now + Math.min(limits.idleMs, limits.maxMs)) };
 }
 
+export function endSession({ db }: DbHandle, token: string) {
+  db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token))).run();
+}
+
 export function findEmployeeByToken(
   { db }: DbHandle,
   token: string,

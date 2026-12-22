@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { dummyHash, verifyPassword } from "../auth/password.js";
-import { createSession, type SessionLimits } from "../auth/sessions.js";
+import { createSession, endSession, type SessionLimits } from "../auth/sessions.js";
 import type { DbHandle } from "../db/client.js";
 import { employees } from "../db/schema.js";
 import { normalizeUsername } from "../employees.js";
@@ -34,6 +34,11 @@ export function registerAuthRoutes(
     }
     const { token, expiresAt } = createSession(handle, employee.id, now(), limits);
     return { token, expiresAt: expiresAt.toISOString() };
+  });
+
+  app.post("/auth/logout", async (request, reply) => {
+    endSession(handle, request.sessionToken!);
+    return reply.code(204).send();
   });
 
   app.get("/auth/me", async (request) => request.employee!);

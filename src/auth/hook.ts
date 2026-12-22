@@ -12,6 +12,8 @@ declare module "fastify" {
   }
   interface FastifyRequest {
     employee?: { id: number; username: string };
+    /** The bearer token of the current Session. Set only on protected routes. */
+    sessionToken?: string;
   }
 }
 
@@ -38,5 +40,6 @@ export function registerAuthHook(
       return reply.code(401).header("WWW-Authenticate", "Bearer").send({ error: "Unauthorized" });
     }
     request.employee = employee;
+    request.sessionToken = match![1];
   });
 }

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01-login-and-default-closed
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `POST /auth/logout` is protected. It ends the current Session and returns `204`.
 - [ ] After logout, the same token returns `401` on every protected endpoint, including a second logout call.

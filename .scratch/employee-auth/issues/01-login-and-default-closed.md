@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Two new tables (Employees, Sessions) are added through the existing migration flow. Sessions store only the SHA-256 hash of the token and reference an Employee.
 - [ ] One shared function creates an Employee. It normalizes the Username (case-insensitive) and stores a salted `scrypt` password hash. No new dependency.

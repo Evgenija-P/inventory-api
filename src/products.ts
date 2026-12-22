@@ -74,6 +74,27 @@ export function createProduct(handle: DbHandle, input: { name?: unknown; article
   }
 }
 
+const nameCollator = new Intl.Collator("uk");
+
+// All Products with their Stock levels in one query, sorted by name (letter case ignored).
+export function listProducts({ db }: DbHandle) {
+  const rows = db
+    .select({
+      id: products.id,
+      name: products.name,
+      article: products.article,
+      unit: products.unit,
+      total: sql<number>`coalesce(sum(case ${movements.type} when 'receipt' then ${movements.quantity} when 'write-off' then -${movements.quantity} end), 0)`,
+    })
+    .from(products)
+    .leftJoin(movements, eq(movements.productId, products.id))
+    .groupBy(products.id)
+    .all();
+  return rows
+    .map(({ total, ...row }) => ({ ...row, stockLevel: Number(total) / 1000 }))
+    .sort((a, b) => nameCollator.compare(a.name, b.name) || a.id - b.id);
+}
+
 export function findProduct(handle: DbHandle, id: number) {
   const row = handle.db.select().from(products).where(eq(products.id, id)).get();
   return row ? withStockLevel(handle, row) : undefined;

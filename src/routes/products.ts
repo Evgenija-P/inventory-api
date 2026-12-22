@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { DbHandle } from "../db/client.js";
-import { ArticleTakenError, createProduct, findProduct, InvalidProductError } from "../products.js";
+import { ArticleTakenError, createProduct, findProduct, InvalidProductError, listProducts } from "../products.js";
 
 export function registerProductRoutes(app: FastifyInstance, handle: DbHandle) {
   app.post("/products", async (request, reply) => {
@@ -13,6 +13,8 @@ export function registerProductRoutes(app: FastifyInstance, handle: DbHandle) {
       throw err;
     }
   });
+
+  app.get("/products", async () => listProducts(handle));
 
   app.get("/products/:id", async (request, reply) => {
     const { id } = request.params as { id: string };

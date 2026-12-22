@@ -14,6 +14,18 @@ Stock-keeping API for a small shop. Authentication is in place: every endpoint r
 3. `npm run migrate`
 4. Create the first Employee: `npm run create-employee -- <username>`. The tool asks for the password without showing it. You can also pipe it in: `echo "$PASSWORD" | npm run create-employee -- <username>`.
 
+## Environment variables
+
+Set them in `.env` (see `.env.example`). An invalid value stops startup with an error.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `HOST` | `127.0.0.1` | Address to listen on |
+| `PORT` | `3000` | Port to listen on |
+| `DATABASE_URL` | `./data/inventory.db` | SQLite file path |
+| `SESSION_IDLE_HOURS` | `12` | A Session ends after this many hours without requests. Must be greater than 0. |
+| `SESSION_MAX_DAYS` | `7` | A Session ends this many days after login, even if active. Must be greater than 0. |
+
 ## Commands
 
 | Command | What it does |
@@ -35,7 +47,7 @@ Stock-keeping API for a small shop. Authentication is in place: every endpoint r
 
 Protected endpoints need the header `Authorization: Bearer <token>`. A missing, malformed, unknown or expired token returns `401`. A new route is protected by default. To make it public, set `config: { public: true }` on the route. A test lists the public routes.
 
-Sessions currently end 7 days after login (fixed limit).
+A Session ends when it is idle too long or too old. Every valid request counts as activity and keeps the Session alive, but it never lives past the absolute limit. The `expiresAt` value from login shows the first deadline (the shorter of the two limits). Expired Sessions are deleted at login.
 
 ## Layout
 

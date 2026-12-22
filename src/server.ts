@@ -4,7 +4,12 @@ import { createDb } from "./db/client.js";
 
 const config = loadConfig();
 const handle = createDb(config.databaseUrl);
-const app = buildApp(handle);
+const app = buildApp(handle, {
+  session: {
+    idleMs: config.sessionIdleHours * 60 * 60 * 1000,
+    maxMs: config.sessionMaxDays * 24 * 60 * 60 * 1000,
+  },
+});
 
 app.addHook("onClose", async () => {
   handle.sqlite.close();

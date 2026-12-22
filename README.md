@@ -45,6 +45,7 @@ Set them in `.env` (see `.env.example`). An invalid value stops startup with an 
 - `POST /auth/login` (public). Body: `{"username","password"}`. The Username ignores letter case. Returns `200 {"token","expiresAt"}`. Bad credentials (wrong password or unknown Username) return the same `401`. A body without both fields returns `400`.
 - `POST /auth/logout` (protected) ends the current Session and returns `204`. The token then returns `401` on every protected endpoint, including a second logout. Other Sessions of the same Employee keep working.
 - `GET /auth/me` (protected) returns `{"id","username"}` of the logged-in Employee.
+- `POST /employees` (protected) creates an Employee. Body: `{"username","password"}`. Returns `201 {"id","username"}`. The password is never returned. A taken Username returns `409`. The check ignores letter case. Missing or non-string fields, or a password shorter than 10 or longer than 128 characters, return `400`. There are no other password rules. The command-line tool applies the same rules.
 
 Protected endpoints need the header `Authorization: Bearer <token>`. A missing, malformed, unknown or expired token returns `401`. A new route is protected by default. To make it public, set `config: { public: true }` on the route. A test lists the public routes.
 

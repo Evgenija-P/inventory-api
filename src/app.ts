@@ -3,6 +3,7 @@ import { DEFAULT_SESSION_LIMITS, type SessionLimits } from "./auth/sessions.js";
 import { registerAuthHook } from "./auth/hook.js";
 import type { DbHandle } from "./db/client.js";
 import { registerAuthRoutes } from "./routes/auth.js";
+import { registerEmployeeRoutes } from "./routes/employees.js";
 import { registerHealthRoute } from "./routes/health.js";
 
 export interface AppOptions {
@@ -22,5 +23,6 @@ export function buildApp(handle: DbHandle, { now = Date.now, session = DEFAULT_S
   registerAuthHook(app, handle, now, session);
   registerHealthRoute(app, handle);
   registerAuthRoutes(app, handle, now, session);
+  registerEmployeeRoutes(app, handle);
   return app;
 }

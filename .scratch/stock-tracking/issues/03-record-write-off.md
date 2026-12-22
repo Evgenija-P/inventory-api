@@ -4,7 +4,7 @@
 
 **Blocked by:** 02-record-receipt
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `POST /products/:id/write-offs` takes a quantity and an optional note, with the same input rules and the same Movement answer as a Receipt, with type `write-off`. A valid request returns `201`.
 - [ ] After a Write-off, `GET /products/:id` shows the Stock level as Receipts minus Write-offs.

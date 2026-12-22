@@ -5,6 +5,7 @@ import type { DbHandle } from "./db/client.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerEmployeeRoutes } from "./routes/employees.js";
 import { registerHealthRoute } from "./routes/health.js";
+import { registerProductRoutes } from "./routes/products.js";
 
 export interface AppOptions {
   /** Clock, replaced in tests. */
@@ -24,5 +25,6 @@ export function buildApp(handle: DbHandle, { now = Date.now, session = DEFAULT_S
   registerHealthRoute(app, handle);
   registerAuthRoutes(app, handle, now, session);
   registerEmployeeRoutes(app, handle);
+  registerProductRoutes(app, handle);
   return app;
 }

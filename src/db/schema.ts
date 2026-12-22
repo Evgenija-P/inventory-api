@@ -19,3 +19,12 @@ export const sessions = sqliteTable("sessions", {
   createdAt: integer("created_at").notNull(),
   lastActivityAt: integer("last_activity_at").notNull(),
 });
+
+export const products = sqliteTable("products", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  // Stored in normalized (lower-case) form, so uniqueness ignores letter case.
+  article: text("article").notNull().unique(),
+  unit: text("unit").notNull(),
+  createdAt: integer("created_at").notNull(),
+});

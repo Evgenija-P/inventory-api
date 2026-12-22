@@ -46,6 +46,8 @@ Set them in `.env` (see `.env.example`). An invalid value stops startup with an 
 - `POST /auth/logout` (protected) ends the current Session and returns `204`. The token then returns `401` on every protected endpoint, including a second logout. Other Sessions of the same Employee keep working.
 - `GET /auth/me` (protected) returns `{"id","username"}` of the logged-in Employee.
 - `POST /employees` (protected) creates an Employee. Body: `{"username","password"}`. Returns `201 {"id","username"}`. The password is never returned. A taken Username returns `409`. The check ignores letter case. Missing or non-string fields, or a password shorter than 10 or longer than 128 characters, return `400`. There are no other password rules. The command-line tool applies the same rules.
+- `POST /products` (protected) creates a Product. Body: `{"name","article","unit"}`. Returns `201 {"id","name","article","unit","stockLevel"}`. A new Product has `stockLevel` `0`. Name, Article and Unit of measure (`unit`) are trimmed and must not be empty. A name or Article longer than 200 characters, or a Unit of measure longer than 20 characters, returns `400`. Missing or non-string fields return `400`. The Article is stored and returned in lower-case form. An Article that is already used returns `409`. The check ignores letter case.
+- `GET /products/:id` (protected) returns `{"id","name","article","unit","stockLevel"}`. An unknown id returns `404`. There is no route to delete a Product.
 
 Protected endpoints need the header `Authorization: Bearer <token>`. A missing, malformed, unknown or expired token returns `401`. A new route is protected by default. To make it public, set `config: { public: true }` on the route. A test lists the public routes.
 
@@ -60,6 +62,7 @@ A Session ends when it is idle too long or too old. Every valid request counts a
 - `src/routes/`: route handlers.
 - `src/auth/`: password hashing, Sessions and the default-closed request hook.
 - `src/employees.ts`: the shared function that creates an Employee.
+- `src/products.ts`: the rules for creating and reading Products.
 - `src/create-employee.ts`: command-line tool behind `npm run create-employee`.
 - `drizzle/`: SQL migrations.
 - `tests/`: tests.

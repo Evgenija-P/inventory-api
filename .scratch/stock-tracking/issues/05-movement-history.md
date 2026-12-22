@@ -4,7 +4,7 @@
 
 **Blocked by:** 03-record-write-off
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `GET /products/:id/movements` returns the Movements of the Product, newest first.
 - [ ] Each Movement shows its id, type (`receipt` or `write-off`), quantity, note, recording time and Recorder (Employee id and Username).

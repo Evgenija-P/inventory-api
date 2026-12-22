@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { DbHandle } from "./db/client.js";
-import { products } from "./db/schema.js";
+import { movements, products } from "./db/schema.js";
 
 export const MAX_UNIT_LENGTH = 20;
 export const MAX_NAME_LENGTH = 200;
@@ -17,9 +17,29 @@ export class ArticleTakenError extends Error {
   }
 }
 
-// Stock level is derived from Movements (ADR 0003). No Movement exists yet, so it is zero.
-function withStockLevel(row: { id: number; name: string; article: string; unit: string }) {
-  return { id: row.id, name: row.name, article: row.article, unit: row.unit, stockLevel: 0 };
+// Stock level is never stored (ADR 0003): receipts minus write-offs, in thousandths.
+function stockLevelOf({ db }: DbHandle, productId: number): number {
+  const row = db
+    .select({
+      total: sql<number>`coalesce(sum(case ${movements.type} when 'receipt' then ${movements.quantity} else -${movements.quantity} end), 0)`,
+    })
+    .from(movements)
+    .where(eq(movements.productId, productId))
+    .get();
+  return Number(row?.total ?? 0) / 1000;
+}
+
+function withStockLevel(
+  handle: DbHandle,
+  row: { id: number; name: string; article: string; unit: string },
+) {
+  return {
+    id: row.id,
+    name: row.name,
+    article: row.article,
+    unit: row.unit,
+    stockLevel: stockLevelOf(handle, row.id),
+  };
 }
 
 function requiredText(value: unknown, label: string, maxLength: number): string {
@@ -33,24 +53,24 @@ function requiredText(value: unknown, label: string, maxLength: number): string 
 }
 
 // The single place that applies the Product rules; routes only translate HTTP.
-export function createProduct({ db }: DbHandle, input: { name?: unknown; article?: unknown; unit?: unknown }) {
+export function createProduct(handle: DbHandle, input: { name?: unknown; article?: unknown; unit?: unknown }) {
   const name = requiredText(input.name, "name", MAX_NAME_LENGTH);
   const article = normalizeArticle(requiredText(input.article, "article", MAX_ARTICLE_LENGTH));
   const unit = requiredText(input.unit, "unit", MAX_UNIT_LENGTH);
   try {
-    const [row] = db
+    const [row] = handle.db
       .insert(products)
       .values({ name, article, unit, createdAt: Date.now() })
       .returning()
       .all();
-    return withStockLevel(row!);
+    return withStockLevel(handle, row!);
   } catch (err) {
     if (err instanceof Error && /UNIQUE/.test(err.message)) throw new ArticleTakenError();
     throw err;
   }
 }
 
-export function findProduct({ db }: DbHandle, id: number) {
-  const row = db.select().from(products).where(eq(products.id, id)).get();
-  return row ? withStockLevel(row) : undefined;
+export function findProduct(handle: DbHandle, id: number) {
+  const row = handle.db.select().from(products).where(eq(products.id, id)).get();
+  return row ? withStockLevel(handle, row) : undefined;
 }

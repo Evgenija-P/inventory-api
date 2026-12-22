@@ -1,4 +1,5 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const employees = sqliteTable("employees", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -28,3 +29,26 @@ export const products = sqliteTable("products", {
   unit: text("unit").notNull(),
   createdAt: integer("created_at").notNull(),
 });
+
+export const movements = sqliteTable(
+  "movements",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id),
+    type: text("type", { enum: ["receipt", "write-off"] }).notNull(),
+    // Integer count of thousandths. Converted to a decimal number at the API border only.
+    quantity: integer("quantity").notNull(),
+    note: text("note"),
+    recorderId: integer("recorder_id")
+      .notNull()
+      .references(() => employees.id),
+    recordedAt: integer("recorded_at").notNull(),
+  },
+  (t) => [
+    check("movements_quantity_positive", sql`${t.quantity} > 0`),
+    check("movements_type_allowed", sql`${t.type} IN ('receipt', 'write-off')`),
+    index("movements_product_idx").on(t.productId),
+  ],
+);

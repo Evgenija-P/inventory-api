@@ -48,6 +48,9 @@ Set them in `.env` (see `.env.example`). An invalid value stops startup with an 
 - `POST /employees` (protected) creates an Employee. Body: `{"username","password"}`. Returns `201 {"id","username"}`. The password is never returned. A taken Username returns `409`. The check ignores letter case. Missing or non-string fields, or a password shorter than 10 or longer than 128 characters, return `400`. There are no other password rules. The command-line tool applies the same rules.
 - `POST /products` (protected) creates a Product. Body: `{"name","article","unit"}`. Returns `201 {"id","name","article","unit","stockLevel"}`. A new Product has `stockLevel` `0`. Name, Article and Unit of measure (`unit`) are trimmed and must not be empty. A name or Article longer than 200 characters, or a Unit of measure longer than 20 characters, returns `400`. Missing or non-string fields return `400`. The Article is stored and returned in lower-case form. An Article that is already used returns `409`. The check ignores letter case.
 - `GET /products/:id` (protected) returns `{"id","name","article","unit","stockLevel"}`. An unknown id returns `404`. There is no route to delete a Product.
+- `POST /products/:id/receipts` (protected) records a Receipt. Body: `{"quantity","note"?}`. Returns `201 {"id","type":"receipt","quantity","note","recordedAt","recorder":{"id","username"}}`. The Recorder is the logged-in Employee. A Recorder in the body is ignored. An unknown Product returns `404`. Movements cannot be edited or deleted: there is no such route.
+
+  Quantity rules: a JSON number greater than zero with at most 3 decimal places (`2.5` is fine, `0.0001` is not). Anything else returns `400`. It is stored as an integer count of thousandths and returned as the same number. `note` is optional text of at most 200 characters, longer returns `400`. `stockLevel` of a Product is computed from its Movements and is never stored.
 
 Protected endpoints need the header `Authorization: Bearer <token>`. A missing, malformed, unknown or expired token returns `401`. A new route is protected by default. To make it public, set `config: { public: true }` on the route. A test lists the public routes.
 
@@ -63,6 +66,7 @@ A Session ends when it is idle too long or too old. Every valid request counts a
 - `src/auth/`: password hashing, Sessions and the default-closed request hook.
 - `src/employees.ts`: the shared function that creates an Employee.
 - `src/products.ts`: the rules for creating and reading Products.
+- `src/movements.ts`: the rules for recording Movements and converting quantities.
 - `src/create-employee.ts`: command-line tool behind `npm run create-employee`.
 - `drizzle/`: SQL migrations.
 - `tests/`: tests.

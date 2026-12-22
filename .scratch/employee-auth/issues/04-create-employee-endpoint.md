@@ -4,7 +4,7 @@
 
 **Blocked by:** 01-login-and-default-closed
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `POST /employees` is protected. Body: Username and password. A valid request returns `201` with the new Employee's id and Username. The password is never returned.
 - [ ] A Username that already exists returns `409`. The check ignores letter case.

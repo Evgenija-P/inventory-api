@@ -4,7 +4,7 @@
 
 **Blocked by:** 01-login-and-default-closed
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] After 10 failed login attempts within 15 minutes for the same pair of client address and Username, the next attempt returns `429` with a `Retry-After` header.
 - [ ] A different Username from the same address, and the same Username from a different address, are not blocked.

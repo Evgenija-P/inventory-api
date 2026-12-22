@@ -4,7 +4,7 @@
 
 **Blocked by:** 02-record-receipt
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `PATCH /products/:id` accepts a name and a Unit of measure. A valid request returns `200` with the updated Product and its Stock level.
 - [ ] The name follows the same input rules as at creation and can change at any time.

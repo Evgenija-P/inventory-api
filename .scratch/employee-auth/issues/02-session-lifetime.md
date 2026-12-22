@@ -4,7 +4,7 @@
 
 **Blocked by:** 01-login-and-default-closed
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] A Session is valid while the last activity is less than the idle limit ago and the creation is less than the absolute limit ago. Defaults: idle 12 hours, absolute 7 days.
 - [ ] Every valid authenticated request moves the last-activity time forward.

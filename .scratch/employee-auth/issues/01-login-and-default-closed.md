@@ -1,6 +1,6 @@
 # 01: Login and default-closed API
 
-**What to build:** An Employee can log in and call a protected endpoint. This is the tracer bullet for the whole feature (see `../spec.md` and ADR-0002). It adds the Employee and Session storage, the shared function that creates an Employee, the command-line tool that creates the first Employee, login, the rule that every endpoint requires a Session unless marked public, and `GET /auth/me`. After this ticket the API is closed by default.
+**What to build:** An Employee can log in and call a protected endpoint. This is the tracer bullet for the whole feature (see `../../archive/employee-auth/spec.md` and ADR-0002). It adds the Employee and Session storage, the shared function that creates an Employee, the command-line tool that creates the first Employee, login, the rule that every endpoint requires a Session unless marked public, and `GET /auth/me`. After this ticket the API is closed by default.
 
 **Blocked by:** None (can start immediately)
 

@@ -14,6 +14,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ## Ticket workflow
 
+- Do not read specs of finished features: everything under `.scratch/archive/`. Read one only when the user names it.
 - After implementing a ticket, it waits for the user's review. Do not mark it done on your own.
 - Mark a ticket done only when the user says the review is passed.
 - Then, first commit all uncommitted changes of the ticket.

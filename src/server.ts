@@ -10,8 +10,20 @@ app.addHook("onClose", async () => {
   handle.sqlite.close();
 });
 
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, () => {
+    app.close().then(
+      () => process.exit(0),
+      (err) => {
+        app.log.error(err);
+        process.exit(1);
+      },
+    );
+  });
+}
+
 try {
-  await app.listen({ port: config.port, host: "0.0.0.0" });
+  await app.listen({ host: config.host, port: config.port });
 } catch (err) {
   app.log.error(err);
   process.exit(1);

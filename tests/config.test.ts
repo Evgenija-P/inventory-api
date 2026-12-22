@@ -3,10 +3,10 @@ import { loadConfig } from "../src/config.js";
 
 describe("loadConfig", () => {
   it("uses defaults", () => {
-    expect(loadConfig({})).toEqual({ port: 3000, databaseUrl: "./data/inventory.db" });
+    expect(loadConfig({})).toEqual({ host: "127.0.0.1", port: 3000, databaseUrl: "./data/inventory.db" });
   });
   it("reads env values", () => {
-    expect(loadConfig({ PORT: "4000", DATABASE_URL: "x.db" })).toEqual({ port: 4000, databaseUrl: "x.db" });
+    expect(loadConfig({ HOST: "0.0.0.0", PORT: "4000", DATABASE_URL: "x.db" })).toEqual({ host: "0.0.0.0", port: 4000, databaseUrl: "x.db" });
   });
   it("rejects an invalid port", () => {
     expect(() => loadConfig({ PORT: "abc" })).toThrow();

@@ -1,4 +1,5 @@
 export interface Config {
+  host: string;
   port: number;
   databaseUrl: string;
 }
@@ -9,5 +10,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error(`Invalid PORT: ${env.PORT}`);
   }
-  return { port, databaseUrl: env.DATABASE_URL || "./data/inventory.db" };
+  return {
+    host: env.HOST || "127.0.0.1",
+    port,
+    databaseUrl: env.DATABASE_URL || "./data/inventory.db",
+  };
 }

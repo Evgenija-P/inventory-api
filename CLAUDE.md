@@ -12,6 +12,10 @@ Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+## Running tests
+
+- Run `npm test` and `npm run typecheck` in PowerShell. In Git Bash, first `cd` into the project with an upper-case drive letter (`cd "C:/Users/..."`). With a lower-case drive letter (`c:\...`) Vitest fails with "failed to find the current suite", because it loads two copies of itself.
+
 ## Ticket workflow
 
 - Do not read specs of finished features: everything under `.scratch/archive/`. Read one only when the user names it.

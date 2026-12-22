@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `POST /products` takes a name, an Article and a Unit of measure. A valid request returns `201` with the Product (id, name, Article, Unit of measure) and Stock level `0`.
 - [ ] Name, Article and Unit of measure are trimmed and must not be empty. A Unit of measure longer than 20 characters returns `400`. Missing or non-string fields return `400`.

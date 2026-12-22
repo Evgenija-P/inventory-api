@@ -4,7 +4,7 @@
 
 **Blocked by:** 02-record-receipt
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `GET /products` returns all Products, each with its Article, name, Unit of measure and Stock level, sorted by name.
 - [ ] Products with Stock level zero stay in the list.
